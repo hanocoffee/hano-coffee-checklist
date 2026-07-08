@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf8f5">
+<title>hano coffee | daily checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+JP:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf8f5;
+    --card: #ffffff;
+    --ink: #2b2723;
+    --sub: #8a8178;
+    --line: #e7e1d8;
+    --accent: #4a5d4a;
+    --accent-soft: #eef1ee;
+    --done: #b8b0a5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Serif JP", serif;
+    font-size: 15px;
+    line-height: 1.6;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+
+  header { padding: 22px 0 14px; text-align: center; border-bottom: 1px solid var(--line); }
+  .brand { font-family: "Cormorant Garamond", serif; font-size: 26px; letter-spacing: .14em; }
+  .doc-title { font-size: 11px; letter-spacing: .3em; color: var(--sub); margin-top: 2px; }
+
+  .meta { padding: 14px 0 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .meta .full { grid-column: 1 / -1; }
+  .field label { display: block; font-size: 11px; color: var(--sub); letter-spacing: .08em; margin-bottom: 2px; }
+  .field input {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); padding: 9px 10px; font: inherit; color: var(--ink);
+  }
+  .field input:focus, textarea:focus { outline: 1.5px solid var(--accent); border-color: var(--accent); }
+
+  .section { margin-top: 20px; }
+  .section-head {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg); padding: 10px 0 8px;
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 1px solid var(--line);
+  }
+  .section-head h2 { font-size: 16px; font-weight: 600; letter-spacing: .12em; }
+  .section-head .en { font-family: "Cormorant Garamond", serif; font-size: 11px; letter-spacing: .2em; color: var(--sub); margin-left: 8px; }
+  .count { font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .count.done { color: var(--accent); font-weight: 600; }
+
+  ul.items { list-style: none; }
+  li.item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 13px 4px; border-bottom: 1px solid var(--line);
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  .box {
+    flex: none; width: 26px; height: 26px; margin-top: 2px;
+    border: 1.5px solid var(--done); border-radius: 7px;
+    display: grid; place-items: center; background: var(--card);
+    transition: background .15s, border-color .15s;
+  }
+  .box svg { width: 15px; height: 15px; opacity: 0; }
+  li.item .cat { display: block; font-size: 10.5px; color: var(--sub); letter-spacing: .08em; }
+  li.item .txt { display: block; }
+  li.item.checked .box { background: var(--accent); border-color: var(--accent); }
+  li.item.checked .box svg { opacity: 1; }
+  li.item.checked .txt { color: var(--done); }
+
+  textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); padding: 9px 10px; font: inherit; color: var(--ink);
+    min-height: 52px; resize: vertical;
+  }
+  .note { margin: 12px 0 4px; }
+  .note > label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; letter-spacing: .06em; }
+
+  .block { margin-top: 24px; }
+  .block h2 { font-size: 15px; font-weight: 600; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .block .note:first-of-type { margin-top: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+
+  .bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+    background: rgba(250,248,245,.96); backdrop-filter: blur(6px);
+    border-top: 1px solid var(--line);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .bar-inner { max-width: 560px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+  .bar .total { flex: 1; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .bar .total b { color: var(--accent); font-weight: 600; }
+  button {
+    font: inherit; font-size: 13.5px; letter-spacing: .04em;
+    border-radius: 10px; padding: 10px 14px; cursor: pointer;
+  }
+  .btn-copy { background: var(--accent); color: #fff; border: none; }
+  .btn-reset { background: none; border: 1px solid var(--line); color: var(--sub); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(8px);
+    background: var(--ink); color: #fff; font-size: 13px;
+    padding: 9px 18px; border-radius: 20px; opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s; z-index: 20; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer.page-foot { margin-top: 32px; text-align: center; color: var(--sub); font-size: 11px; letter-spacing: .08em; }
+  footer.page-foot .brand-small { font-family: "Cormorant Garamond", serif; letter-spacing: .14em; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">hano coffee</div>
+    <div class="doc-title">DAILY CHECKLIST v0.1</div>
+  </header>
+
+  <div class="meta">
+    <div class="field"><label for="f-date">日付</label><input type="date" id="f-date"></div>
+    <div class="field"><label for="f-staff">担当</label><input id="f-staff" placeholder=""></div>
+    <div class="field"><label for="f-weather">天候・気温</label><input id="f-weather"></div>
+    <div class="field"><label for="f-share">共有事項</label><input id="f-share"></div>
+  </div>
+
+  <main id="sections"></main>
+
+  <section class="block">
+    <h2>引継ぎメモ</h2>
+    <div class="note"><label>欠品・残数・仕込み</label><textarea data-handover="欠品・残数・仕込み"></textarea></div>
+    <div class="note"><label>機器・設備</label><textarea data-handover="機器・設備"></textarea></div>
+    <div class="note"><label>お客様対応・注意事項</label><textarea data-handover="お客様対応・注意事項"></textarea></div>
+    <div class="note"><label>次の担当へ</label><textarea data-handover="次の担当へ"></textarea></div>
+  </section>
+
+  <section class="block">
+    <h2>最終確認</h2>
+    <div class="grid2">
+      <div class="field"><label for="f-checker">確認者</label><input id="f-checker"></div>
+      <div class="field"><label for="f-leave">退店時刻</label><input id="f-leave" placeholder="21:30"></div>
+    </div>
+  </section>
+
+  <footer class="page-foot">
+    <div>チェック状態はこの端末に日付ごとに保存されます</div>
+    <div class="brand-small">hano coffee</div>
+  </footer>
+</div>
+
+<div class="bar">
+  <div class="bar-inner">
+    <div class="total" id="total"></div>
+    <button class="btn-reset" id="btn-reset">リセット</button>
+    <button class="btn-copy" id="btn-copy">記録をコピー</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CHECKLIST = {"version": "v0.1", "generated": "2026-07-08", "sections": [{"name": "オープン", "en": "OPENING", "items": [{"cat": "店内環境", "text": "気温に合わせて空調を調整する"}, {"cat": "店内環境", "text": "カウンター内・店内の必要な照明をつける"}, {"cat": "決済", "text": "iPad・プリンター・決済端末の接続を確認する"}, {"cat": "決済", "text": "レシート用紙・会計に必要な備品を確認する"}, {"cat": "エスプレッソ", "text": "エスプレッソマシン（EM）に水を入れ、電源を入れる"}, {"cat": "機器", "text": "ホットサンド機の電源を入れる"}, {"cat": "抽出", "text": "ケトルを加熱し、必要な湯量を準備する"}, {"cat": "抽出", "text": "グラインダーに使用する豆を入れる"}, {"cat": "商品", "text": "ケーキをカットし、販売できる状態にする"}, {"cat": "商品", "text": "当日の豆・スイーツ・フードの欠品を確認する"}, {"cat": "客席", "text": "テーブル・椅子・カウンターを整える"}, {"cat": "清掃", "text": "床・入口・店頭まわりを確認する"}, {"cat": "清掃", "text": "トイレの清掃・備品・においを確認する"}, {"cat": "備品", "text": "カップ・蓋・紙袋・ナプキンなどの数量を確認する"}, {"cat": "共有", "text": "当日の予約・連絡・注意事項を確認する"}, {"cat": "最終", "text": "入口から店内を見て、開店できる状態か確認する"}]}, {"name": "営業中", "en": "DURING SERVICE", "items": [{"cat": "注文", "text": "注文内容を復唱し、店内／持ち帰りを確認する"}, {"cat": "注文", "text": "チットまたは注文情報と、作る商品を照合する"}, {"cat": "提供", "text": "提供前に商品・数量・見た目・付属品を確認する"}, {"cat": "提供", "text": "提供時に商品名を伝える"}, {"cat": "接客", "text": "お客様の様子を見て、必要な時に声をかける"}, {"cat": "接客", "text": "分からない質問は曖昧に答えず、確認する"}, {"cat": "客席", "text": "空いた食器・テーブル・床の汚れを確認する"}, {"cat": "補充", "text": "豆・水・ミルク・氷・消耗品を早めに補充する"}, {"cat": "商品", "text": "スイーツ・フード・豆の残数と欠品を確認する"}, {"cat": "仕込み", "text": "営業中にできる仕込みと、翌日に回すものを整理する"}, {"cat": "報告", "text": "ミス・破損・異常・クレームは早めに共有する"}, {"cat": "判断", "text": "分からないまま自己判断せず、確認してから進める"}]}, {"name": "クローズ", "en": "CLOSING", "items": [{"cat": "営業", "text": "閉店15分前のラストオーダーを案内する"}, {"cat": "営業", "text": "店内のお客様・未提供商品・会計を確認する"}, {"cat": "洗浄", "text": "使用した器具・食器・トレーを洗浄し、乾燥させる"}, {"cat": "機器", "text": "エスプレッソマシン・グラインダーなどを所定の手順で清掃する"}, {"cat": "機器", "text": "ケトル・ホットサンド機などの電源を確認する"}, {"cat": "商品", "text": "スイーツ・フード・材料を所定の方法で保存する"}, {"cat": "商品", "text": "在庫・賞味期限・翌日の不足を確認する"}, {"cat": "清掃", "text": "カウンター・シンク・作業台を清掃する"}, {"cat": "清掃", "text": "客席・床・入口・トイレを清掃する"}, {"cat": "ごみ", "text": "ごみを分別し、所定の場所へ移動する"}, {"cat": "決済", "text": "会計・レジ締め・端末の状態を確認する"}, {"cat": "翌日", "text": "翌日の仕込み・準備・共有事項を残す"}, {"cat": "戸締り", "text": "照明・空調・水まわり・電源を確認する"}, {"cat": "戸締り", "text": "窓・入口・鍵を確認して退店する"}]}]};
+const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+const dateInput = document.getElementById("f-date");
+dateInput.value = todayISO();
+
+function storageKey() { return "hano-checklist-" + dateInput.value; }
+function itemKey(section, item) { return section + "|" + item.text; }
+
+function emptyState() {
+  return { checks: {}, notes: {}, handover: {}, 担当: "", 天候: "", 共有: "", 確認者: "", 退店時刻: "" };
+}
+let state = emptyState();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(storageKey());
+    state = raw ? Object.assign(emptyState(), JSON.parse(raw)) : emptyState();
+  } catch (e) { state = emptyState(); }
+  applyStateToUI();
+}
+function save() {
+  try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (e) {}
+}
+
+// --- render sections ---
+const sectionsEl = document.getElementById("sections");
+CHECKLIST.sections.forEach(function(sec) {
+  const wrap = document.createElement("section");
+  wrap.className = "section";
+  wrap.innerHTML =
+    '<div class="section-head"><h2>' + sec.name + '<span class="en">' + sec.en + '</span></h2>' +
+    '<span class="count" data-count="' + sec.name + '"></span></div>';
+  const ul = document.createElement("ul");
+  ul.className = "items";
+  sec.items.forEach(function(item) {
+    const li = document.createElement("li");
+    li.className = "item";
+    li.dataset.key = itemKey(sec.name, item);
+    li.innerHTML = '<span class="box">' + CHECK_SVG + '</span>' +
+      '<span><span class="cat">' + item.cat + '</span><span class="txt">' + item.text + '</span></span>';
+    li.addEventListener("click", function() {
+      const k = li.dataset.key;
+      state.checks[k] = !state.checks[k];
+      li.classList.toggle("checked", !!state.checks[k]);
+      updateCounts(); save();
+    });
+    ul.appendChild(li);
+  });
+  wrap.appendChild(ul);
+  const note = document.createElement("div");
+  note.className = "note";
+  note.innerHTML = '<label>' + sec.name + 'の備考・気づき</label>';
+  const ta = document.createElement("textarea");
+  ta.dataset.noteFor = sec.name;
+  ta.addEventListener("input", function() { state.notes[sec.name] = ta.value; save(); });
+  note.appendChild(ta);
+  wrap.appendChild(note);
+  sectionsEl.appendChild(wrap);
+});
+
+function updateCounts() {
+  let allDone = 0, allTotal = 0;
+  CHECKLIST.sections.forEach(function(sec) {
+    const done = sec.items.filter(function(it) { return state.checks[itemKey(sec.name, it)]; }).length;
+    allDone += done; allTotal += sec.items.length;
+    const el = document.querySelector('[data-count="' + sec.name + '"]');
+    el.textContent = done + " / " + sec.items.length;
+    el.classList.toggle("done", done === sec.items.length);
+  });
+  document.getElementById("total").innerHTML = "<b>" + allDone + "</b> / " + allTotal + " 完了";
+}
+
+// --- simple fields ---
+const fieldMap = { "f-staff": "担当", "f-weather": "天候", "f-share": "共有", "f-checker": "確認者", "f-leave": "退店時刻" };
+Object.keys(fieldMap).forEach(function(id) {
+  document.getElementById(id).addEventListener("input", function(e) {
+    state[fieldMap[id]] = e.target.value; save();
+  });
+});
+document.querySelectorAll("[data-handover]").forEach(function(ta) {
+  ta.addEventListener("input", function() { state.handover[ta.dataset.handover] = ta.value; save(); });
+});
+
+function applyStateToUI() {
+  document.querySelectorAll("li.item").forEach(function(li) {
+    li.classList.toggle("checked", !!state.checks[li.dataset.key]);
+  });
+  Object.keys(fieldMap).forEach(function(id) {
+    document.getElementById(id).value = state[fieldMap[id]] || "";
+  });
+  document.querySelectorAll("textarea[data-note-for],textarea[data-notefor]").forEach(function(ta) {});
+  document.querySelectorAll("textarea").forEach(function(ta) {
+    if (ta.dataset.noteFor !== undefined) ta.value = state.notes[ta.dataset.noteFor] || "";
+    if (ta.dataset.handover !== undefined) ta.value = state.handover[ta.dataset.handover] || "";
+  });
+  updateCounts();
+}
+
+dateInput.addEventListener("change", load);
+
+// --- YAML export（scripts/new_checklist_record.py と同じ形式）---
+function yq(s) { return '"' + String(s || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n") + '"'; }
+function buildYaml() {
+  const L = [];
+  L.push("# hano coffee デイリーチェック記録");
+  L.push("# 生成元: docs/daily-checklist.md (" + CHECKLIST.version + ") スマホ入力");
+  L.push("date: " + dateInput.value);
+  L.push("担当: " + yq(state.担当));
+  L.push("天候・気温: " + yq(state.天候));
+  L.push("共有事項: " + yq(state.共有));
+  L.push("");
+  CHECKLIST.sections.forEach(function(sec) {
+    L.push(sec.name + ":");
+    sec.items.forEach(function(it) {
+      L.push("  - 済: " + (state.checks[itemKey(sec.name, it)] ? "true" : "false"));
+      L.push("    分類: " + yq(it.cat));
+      L.push("    項目: " + yq(it.text));
+    });
+    const note = (state.notes[sec.name] || "").trim();
+    L.push(sec.name + "の備考: " + (note ? "[" + yq(note) + "]" : "[]"));
+    L.push("");
+  });
+  L.push("引継ぎ:");
+  ["欠品・残数・仕込み", "機器・設備", "お客様対応・注意事項", "次の担当へ"].forEach(function(k) {
+    L.push("  " + k + ": " + yq(state.handover[k]));
+  });
+  L.push("");
+  L.push("最終確認:");
+  L.push("  担当者: " + yq(state.担当));
+  L.push("  確認者: " + yq(state.確認者));
+  L.push("  退店時刻: " + yq(state.退店時刻));
+  L.push("");
+  return L.join("\n");
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(function() { t.classList.remove("show"); }, 2200);
+}
+
+document.getElementById("btn-copy").addEventListener("click", function() {
+  const yaml = buildYaml();
+  function fallback() {
+    const ta = document.createElement("textarea");
+    ta.value = yaml; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("記録をコピーしました"); }
+    catch (e) { toast("コピーできませんでした"); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(yaml).then(function() { toast("記録をコピーしました"); }, fallback);
+  } else { fallback(); }
+});
+
+document.getElementById("btn-reset").addEventListener("click", function() {
+  if (!confirm(dateInput.value + " の記録をすべて消します。よろしいですか？")) return;
+  localStorage.removeItem(storageKey());
+  load();
+  toast("リセットしました");
+});
+
+load();
+</script>
+</body>
+</html>
